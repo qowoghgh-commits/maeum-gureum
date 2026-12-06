@@ -111,7 +111,7 @@
   .cloud .bob{animation:bob var(--d,6s) ease-in-out var(--dl,0s) infinite alternate}
   @keyframes bob{from{transform:translate(-4px,-9px)}to{transform:translate(5px,9px)}}
   .cloud svg{width:100%;display:block;overflow:visible;filter:drop-shadow(0 8px 10px rgba(170,140,190,.22))}
-  .cloud .nm{position:absolute;left:8%;right:8%;top:38%;transform:translateY(-50%);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .cloud .nm{position:absolute;left:14%;right:10%;top:54%;transform:translateY(-50%);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
   .cloud.wiggle .bob{animation:wiggle .5s}
   @keyframes wiggle{20%{transform:rotate(-6deg)}40%{transform:rotate(5deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(2deg)}}
   .cloud:hover svg{filter:drop-shadow(0 10px 16px rgba(240,140,170,.35))}
@@ -234,7 +234,6 @@
     </div>
   </div>
   <div class="skyTools">
-    <button title="구름 열기/닫기" id="skyOpenBtn">🔓</button>
     <button title="낱말 구름" id="skyWcBtn">🌈</button>
     <button title="전체 화면" id="skyFull">⛶</button>
     <button title="처음으로" onclick="location.hash=''">🏠</button>
@@ -362,7 +361,8 @@
 <!-- 구름 모양 (여러 곳에서 다시 씀) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <path id="cloudShape" d="M28 88 C8 88 4 64 22 58 C14 38 36 26 50 37 C55 14 88 8 99 30 C111 16 140 24 136 47 C156 49 160 80 140 86 C134 90 124 90 118 89 L40 89 C34 90 30 89 28 88 Z"/>
+    <!-- 솜사탕 구름: 동그라미 여러 개를 겹쳐 폭신하게 -->
+    <g id="cloudShape"><circle cx="42" cy="64" r="22"/><circle cx="68" cy="46" r="28"/><circle cx="102" cy="46" r="26"/><circle cx="128" cy="64" r="20"/><circle cx="84" cy="70" r="24"/><circle cx="58" cy="74" r="18"/><circle cx="110" cy="74" r="18"/></g>
   </defs>
 </svg>
 
@@ -562,13 +562,13 @@ async function send(me) {
   const to = w.to;
   w = { to: '', draft: '' };
   const fly = document.createElement('div'); fly.className = 'flyLayer';
-  fly.innerHTML = `<svg class="flyCloud" viewBox="0 0 160 100"><use href="#cloudShape" fill="#fff"/><text x="80" y="66" text-anchor="middle" font-size="22" font-family="Jua" fill="#5b4a5e">${esc(me)}</text></svg><div class="flyMsg">${esc(to)}에게 마음 구름을 보냈어요!</div>`;
+  fly.innerHTML = `<svg class="flyCloud" viewBox="0 0 160 100"><use href="#cloudShape" fill="#fff"/><text x="85" y="66" text-anchor="middle" font-size="22" font-family="Jua" fill="#5b4a5e">${esc(me)}</text></svg><div class="flyMsg">${esc(to)}에게 마음 구름을 보냈어요!</div>`;
   document.body.append(fly);
   setTimeout(() => { fly.remove(); renderWrite(); }, 2100);
 }
 
 /* ======================= 구름 하늘 ======================= */
-const COLORS = ['#ffffff', '#fff3f7', '#f0f7ff', '#fffbe9', '#f1fff6', '#f6f1ff', '#fff6ee'];
+const COLORS = ['#ffffff', '#fde2ec', '#dfeefc', '#fff1cc', '#dcf4ea', '#e9e5fd', '#ffe6d8'];
 const cloudEls = new Map();
 (function deco() {
   const d = $('#skyDeco'); let h = '';
@@ -578,16 +578,17 @@ const cloudEls = new Map();
 })();
 
 function cloudSvg(m, color) {
-  const face = room.faces ? `<g><ellipse cx="68" cy="74" rx="2.6" ry="3.2" fill="#5b4a5e"/><ellipse cx="92" cy="74" rx="2.6" ry="3.2" fill="#5b4a5e"/>
-    <path d="M75 79 Q80 84 85 79" stroke="#5b4a5e" stroke-width="2" fill="none" stroke-linecap="round"/>
-    <ellipse cx="58" cy="80" rx="6" ry="3.4" fill="#ffb3c6" opacity=".6"/><ellipse cx="102" cy="80" rx="6" ry="3.4" fill="#ffb3c6" opacity=".6"/></g>` : '';
-  return `<svg viewBox="0 0 160 100"><use href="#cloudShape" fill="${color}"/><use href="#cloudShape" fill="none" stroke="#f4dbe5" stroke-width="1.5"/>${face}</svg>`;
+  const face = room.faces ? `<g><ellipse cx="74" cy="78" rx="2.6" ry="3.2" fill="#5b4a5e"/><ellipse cx="96" cy="78" rx="2.6" ry="3.2" fill="#5b4a5e"/>
+    <path d="M81 83 Q85 87 89 83" stroke="#5b4a5e" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="64" cy="84" rx="6" ry="3.4" fill="#ffb3c6" opacity=".6"/><ellipse cx="106" cy="84" rx="6" ry="3.4" fill="#ffb3c6" opacity=".6"/></g>` : '';
+  // 반짝 하이라이트
+  const shine = `<ellipse cx="60" cy="33" rx="10" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-18 60 33)"/><circle cx="76" cy="27" r="2.2" fill="#fff" opacity=".85"/>`;
+  return `<svg viewBox="0 0 160 100"><use href="#cloudShape" fill="${color}"/>${shine}${face}</svg>`;
 }
 
 function renderSky() {
   $('#skyTitle').textContent = room.title;
   $('#skyLock').textContent = room.open ? '🔓 구름을 눌러 보세요' : '🔒 아직 비밀이에요';
-  $('#skyOpenBtn').textContent = room.open ? '🔒' : '🔓';
   const stage = $('#skyStage');
   const vis = msgs.filter(m => !m.hidden);
   $('#skyCount').textContent = `구름 ${vis.length}개`;
@@ -621,12 +622,16 @@ function layoutSky(vis) {
   const stage = $('#skyStage');
   const W = stage.clientWidth, H = stage.clientHeight, N = vis.length;
   if (!N || !W) return;
+  // 줄 수·칸 수를 모두 따져 보고 구름이 가장 크게 들어가는 배치를 골라요 (25명도 한 화면에)
   const AR = 1.6;
-  let cols = Math.max(1, Math.round(Math.sqrt(N * (W / H) / AR)));
-  let rows = Math.ceil(N / cols);
-  while (cols * rows < N) cols++;
+  let cols = 1, rows = N, cloudW = 0;
+  for (let c = 1; c <= N; c++) {
+    const r = Math.ceil(N / c);
+    const w = Math.min((W / c) * 0.92, (H / r) * 0.86 * AR);
+    if (w > cloudW) { cloudW = w; cols = c; rows = r; }
+  }
+  cloudW = Math.min(cloudW, 320);
   const cw = W / cols, ch = H / rows;
-  const cloudW = Math.min(cw * 0.9, ch * 0.9 * AR, 300);
   const cloudH = cloudW / AR;
   // 칸 순서를 섞어서 자연스럽게 (같은 개수면 늘 같은 배치)
   const cells = [...Array(cols * rows).keys()];
@@ -659,7 +664,7 @@ function openCard(id, el) {
 $('#cardClose').onclick = () => $('#cardModal').classList.remove('on');
 $('#cardModal').onclick = e => { if (e.target.id === 'cardModal') $('#cardModal').classList.remove('on'); };
 
-$('#skyOpenBtn').onclick = async () => { if (await askPin()) { await store.setRoom({ open: !room.open }); toast(!room.open ? '🔓 구름을 열었어요' : '🔒 구름을 닫았어요'); } };
+// 구름 열기/닫기는 선생님 방(⚙️ 설정)에서만 할 수 있어요
 $('#skyWcBtn').onclick = async () => { if (await askPin()) store.setRoom({ wc: room.wc ? '' : 'all' }); };
 $('#skyFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); };
 $('#wcOverlay').onclick = async () => { if (await askPin()) store.setRoom({ wc: '' }); };
