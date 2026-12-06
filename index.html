@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>마음 구름 롤링페이퍼</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gaegu:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/wordcloud2.js/1.2.2/wordcloud2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+<style>
+  :root{
+    --ink:#5b4a5e; --ink2:#8a7a8c; --pink:#ff9fb8; --pink2:#ffd6e2; --peach:#ffd9b8;
+    --sky1:#bfe4ff; --sky2:#e3f1ff; --sky3:#ffe3ee; --sky4:#fff2dc;
+    --card:#fffdf9; --line:#f1e4ea; --mint:#a8e6cf; --lav:#d9ccff; --yellow:#ffe9a8;
+    --shadow:0 8px 24px rgba(160,120,150,.18);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;height:100%}
+  body{font-family:'Jua',system-ui,sans-serif;color:var(--ink);background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 35%,var(--sky3) 75%,var(--sky4) 100%);background-attachment:fixed;overflow-x:hidden}
+  button,input,select,textarea{font-family:inherit;color:inherit}
+  button{cursor:pointer;border:none}
+  .screen{display:none;min-height:100%}
+  .screen.on{display:block}
+  .hand{font-family:'Gaegu',cursive;font-weight:700}
+
+  /* ---------- 공통 ---------- */
+  .btn{background:var(--pink);color:#fff;border-radius:999px;padding:12px 22px;font-size:20px;box-shadow:0 4px 0 #f07c9a;transition:transform .1s}
+  .btn:active{transform:translateY(3px);box-shadow:0 1px 0 #f07c9a}
+  .btn.soft{background:#fff;color:var(--ink);box-shadow:0 4px 0 var(--line)}
+  .btn.sky{background:#7cc4f2;box-shadow:0 4px 0 #57a6d8}
+  .btn.mint{background:#6fcba4;box-shadow:0 4px 0 #4fae87}
+  .btn.small{font-size:15px;padding:7px 14px}
+  .btn.danger{background:#ff8a8a;box-shadow:0 4px 0 #e06464}
+  .btn:disabled{opacity:.45;pointer-events:none}
+  .panel{background:var(--card);border-radius:28px;box-shadow:var(--shadow);padding:22px}
+  .toast{position:fixed;left:50%;bottom:34px;transform:translate(-50%,40px);opacity:0;background:#fff;border-radius:999px;padding:12px 24px;font-size:20px;box-shadow:var(--shadow);transition:.35s;z-index:99;pointer-events:none;white-space:nowrap}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+  .demo-badge{position:fixed;top:10px;left:10px;background:#fff7c2;border-radius:999px;padding:4px 12px;font-size:13px;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.08)}
+
+  /* ---------- 처음 화면 ---------- */
+  #home{padding:40px 20px;text-align:center}
+  #home h1{font-size:clamp(34px,6vw,58px);margin:10px 0 4px;color:#fff;text-shadow:0 3px 0 #f5a3bb,0 6px 18px rgba(240,140,170,.4)}
+  #home .sub{font-size:20px;color:var(--ink2);margin-bottom:30px}
+  .homeCards{display:flex;flex-wrap:wrap;gap:22px;justify-content:center;max-width:980px;margin:0 auto}
+  .homeCard{width:280px;padding:26px 20px;border-radius:32px;background:#fff;box-shadow:var(--shadow);font-size:26px;transition:transform .2s}
+  .homeCard:hover{transform:translateY(-4px) rotate(-1deg)}
+  .homeCard .em{font-size:60px;display:block;margin-bottom:8px}
+  .homeCard small{display:block;font-size:16px;color:var(--ink2);margin-top:6px}
+  .roomTag{display:inline-block;margin-top:26px;background:#fff;border-radius:999px;padding:8px 18px;font-size:17px}
+
+  /* ---------- 학생 글쓰기 ---------- */
+  #write{padding:22px 16px 60px}
+  .wWrap{max-width:760px;margin:0 auto}
+  .wHead{text-align:center;margin-bottom:16px}
+  .wHead h1{font-size:34px;margin:0;color:#fff;text-shadow:0 3px 0 #f5a3bb}
+  .wHead p{margin:4px 0 0;color:var(--ink2);font-size:18px}
+  .step{margin-bottom:18px}
+  .step h2{font-size:22px;margin:0 0 12px}
+  .meBox{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  .meName{font-size:30px;background:var(--pink2);border-radius:999px;padding:6px 22px}
+  .chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px}
+  .chip{background:#fff;border:3px solid var(--line);border-radius:20px;padding:12px 6px;font-size:21px;position:relative;transition:transform .12s}
+  .chip:active{transform:scale(.95)}
+  .chip.sel{border-color:var(--pink);background:#fff0f5}
+  .chip.done{background:#f3fbf7;border-color:#cdeedd;color:#6a9c84}
+  .chip.done::after{content:'✔';position:absolute;top:-8px;right:-6px;background:#6fcba4;color:#fff;border-radius:50%;width:24px;height:24px;font-size:14px;line-height:24px}
+  .progress{font-size:17px;color:var(--ink2);margin:-4px 0 12px}
+  .letter{background:#fffdf5;border-radius:28px;padding:20px;box-shadow:var(--shadow)}
+  .letter .to{font-size:28px;margin-bottom:6px}
+  .letter textarea{width:100%;min-height:190px;border:none;background:transparent;font-family:'Gaegu',cursive;font-weight:700;font-size:28px;line-height:43px;resize:none;outline:none;padding:0 4px;background-image:repeating-linear-gradient(180deg,transparent 0 41px,#f4e6d8 41px 43px);background-attachment:local}
+  .letter .from{text-align:right;font-size:22px}
+  .count{font-size:15px;color:var(--ink2)}
+  .wBtns{display:flex;gap:10px;justify-content:flex-end;margin-top:14px;align-items:center}
+  .ideas{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+  .ideas span{font-size:14px;background:#fff;border-radius:999px;padding:4px 10px;color:var(--ink2)}
+  .rest{text-align:center;padding:60px 20px;font-size:28px}
+  .rest .big{font-size:90px}
+  .flyLayer{position:fixed;inset:0;pointer-events:none;z-index:80;display:flex;align-items:center;justify-content:center;flex-direction:column}
+  .flyCloud{width:220px;animation:fly 1.9s cubic-bezier(.5,0,.6,1) forwards}
+  @keyframes fly{0%{transform:translateY(120px) scale(.4);opacity:0}25%{transform:translateY(0) scale(1.1);opacity:1}45%{transform:translateY(0) scale(1)}100%{transform:translateY(-110vh) scale(.7);opacity:.9}}
+  .flyMsg{font-size:30px;color:#fff;text-shadow:0 2px 0 #f5a3bb,0 4px 14px rgba(240,140,170,.5);opacity:0;animation:fadeIn .5s .7s forwards}
+  @keyframes fadeIn{to{opacity:1}}
+  .plainIn{width:100%;font-size:22px;padding:10px 14px;border-radius:16px;border:3px solid var(--line);background:#fff}
+
+  /* ---------- 구름 하늘 ---------- */
+  #sky{position:fixed;inset:0;overflow:hidden}
+  #sky.on{display:block}
+  .skyHead{position:absolute;top:0;left:0;right:0;text-align:center;padding:14px 0 0;z-index:5;pointer-events:none}
+  .skyHead h1{margin:0;font-size:clamp(28px,4vw,52px);color:#fff;text-shadow:0 3px 0 #f5a3bb,0 8px 24px rgba(240,140,170,.45)}
+  .skyHead .meta{display:inline-flex;gap:10px;margin-top:6px;font-size:18px}
+  .pill{background:rgba(255,255,255,.85);border-radius:999px;padding:4px 14px}
+  #skyStage{position:absolute;left:0;right:0;top:110px;bottom:10px}
+  .sun{position:absolute;top:-60px;right:-60px;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#fff6c8 0 45%,rgba(255,236,170,.6) 46% 60%,rgba(255,236,170,0) 61%);animation:spin 60s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .star{position:absolute;color:#fff;opacity:.8;animation:twinkle 3s ease-in-out infinite}
+  @keyframes twinkle{50%{opacity:.2;transform:scale(.7)}}
+  .drift{position:absolute;opacity:.45;animation:drift linear infinite}
+  @keyframes drift{from{transform:translateX(-30vw)}to{transform:translateX(130vw)}}
+  .rainbow{position:absolute;left:-120px;bottom:-160px;width:420px;height:420px;border-radius:50%;opacity:.35;
+    background:radial-gradient(circle,transparent 0 52%,#c9b8ff 52% 56%,#a8d8ff 56% 60%,#b8f0d0 60% 64%,#fff2a8 64% 68%,#ffd0a8 68% 72%,#ffb8c8 72% 76%,transparent 76%)}
+
+  .cloud{position:absolute;transition:left 1.4s ease,top 1.4s ease,width 1.4s ease;cursor:pointer}
+  .cloud .puff{width:100%}
+  .cloud.new .puff{animation:rise 2.8s cubic-bezier(.2,.8,.25,1) both}
+  @keyframes rise{0%{transform:translateY(75vh) scale(.25);opacity:0}35%{opacity:1}70%{transform:translateY(-12px) scale(1.14)}84%{transform:scale(.94)}100%{transform:none}}
+  .cloud .bob{animation:bob var(--d,6s) ease-in-out var(--dl,0s) infinite alternate}
+  @keyframes bob{from{transform:translate(-4px,-9px)}to{transform:translate(5px,9px)}}
+  .cloud svg{width:100%;display:block;overflow:visible;filter:drop-shadow(0 8px 10px rgba(170,140,190,.22))}
+  .cloud .nm{position:absolute;left:8%;right:8%;top:38%;transform:translateY(-50%);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+  .cloud.wiggle .bob{animation:wiggle .5s}
+  @keyframes wiggle{20%{transform:rotate(-6deg)}40%{transform:rotate(5deg)}60%{transform:rotate(-3deg)}80%{transform:rotate(2deg)}}
+  .cloud:hover svg{filter:drop-shadow(0 10px 16px rgba(240,140,170,.35))}
+  .skyEmpty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:30px;color:#fff;text-shadow:0 2px 0 #f5a3bb}
+  .skyTools{position:absolute;right:14px;bottom:14px;display:flex;gap:8px;z-index:20;opacity:.35;transition:opacity .3s}
+  .skyTools:hover{opacity:1}
+  .skyTools button{width:50px;height:50px;border-radius:50%;background:#fff;font-size:22px;box-shadow:var(--shadow)}
+
+  /* 편지 카드 */
+  .modal{position:fixed;inset:0;background:rgba(120,90,120,.28);backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:90;padding:20px}
+  .modal.on{display:flex}
+  .card{position:relative;width:min(640px,92vw);background:#fffdf5;border-radius:40px;padding:38px 36px 30px;box-shadow:0 20px 60px rgba(160,110,150,.35);animation:pop .45s cubic-bezier(.3,1.5,.5,1)}
+  .card::before,.card::after{content:'';position:absolute;background:#fffdf5;border-radius:50%;z-index:-1}
+  .card::before{width:160px;height:160px;top:-50px;left:40px}
+  .card::after{width:200px;height:200px;top:-70px;right:60px}
+  @keyframes pop{from{transform:scale(.4);opacity:0}}
+  .card .who{font-size:24px;color:var(--ink2);margin-bottom:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+  .card .who b{color:var(--ink);font-size:30px;font-weight:400}
+  .card .txt{font-family:'Gaegu',cursive;font-weight:700;font-size:clamp(30px,4.2vw,44px);line-height:1.45;word-break:keep-all;white-space:pre-wrap}
+  .card .close{position:absolute;top:14px;right:18px;background:none;font-size:30px;color:var(--ink2)}
+  .card .deco{position:absolute;bottom:-18px;right:24px;font-size:44px}
+
+  /* 낱말 구름 (TV) */
+  .wcOverlay{position:absolute;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(255,240,246,.55);backdrop-filter:blur(4px)}
+  .wcOverlay.on{display:flex}
+  .wcOverlay .panel{width:min(1200px,94vw);text-align:center;padding:16px 16px 10px}
+  .wcOverlay h2{margin:4px 0 6px;font-size:34px}
+  .wcOverlay canvas{width:100%;height:auto;border-radius:22px}
+
+  /* PIN */
+  .pinCard{background:#fff;border-radius:30px;padding:26px;width:min(360px,92vw);text-align:center;box-shadow:var(--shadow);animation:pop .35s cubic-bezier(.3,1.5,.5,1)}
+  .pinCard h3{margin:0 0 12px;font-size:24px}
+  .pinCard input{width:100%;font-size:32px;text-align:center;letter-spacing:10px;padding:10px;border-radius:18px;border:3px solid var(--line);margin-bottom:14px}
+
+  /* ---------- 선생님 ---------- */
+  #teacher{padding:20px 16px 60px}
+  .tWrap{max-width:1100px;margin:0 auto}
+  .tTop{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+  .tTop h1{margin:0;font-size:30px;color:#fff;text-shadow:0 3px 0 #f5a3bb;flex:1}
+  .tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+  .tab{background:rgba(255,255,255,.7);border-radius:999px;padding:10px 18px;font-size:18px}
+  .tab.on{background:#fff;box-shadow:var(--shadow);color:#e86f92}
+  .tPane{display:none}
+  .tPane.on{display:block}
+  .row{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 4px;border-bottom:2px dashed var(--line);font-size:20px}
+  .sw:last-child{border-bottom:none}
+  .sw small{display:block;font-size:14px;color:var(--ink2)}
+  .toggle{position:relative;width:70px;height:38px;flex:none}
+  .toggle input{display:none}
+  .toggle span{position:absolute;inset:0;background:#e9dde3;border-radius:999px;transition:.25s}
+  .toggle span::after{content:'';position:absolute;top:4px;left:4px;width:30px;height:30px;background:#fff;border-radius:50%;transition:.25s;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+  .toggle input:checked+span{background:var(--pink)}
+  .toggle input:checked+span::after{left:36px}
+  .field{display:block;margin:10px 0;font-size:17px}
+  .field input,.field textarea,.field select{display:block;width:100%;margin-top:6px;font-size:18px;padding:9px 12px;border-radius:14px;border:2px solid var(--line);background:#fff;font-family:inherit}
+  .qrBox{display:flex;gap:14px;align-items:center;margin:10px 0}
+  .qrBox .qr{width:120px;height:120px;background:#fff;border-radius:14px;padding:6px;flex:none}
+  .qrBox .qr svg{width:100%;height:100%}
+  .qrBox .url{font-size:13px;word-break:break-all;color:var(--ink2);font-family:system-ui}
+  .rcvChips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .rcv{background:#fff;border-radius:999px;padding:6px 14px;font-size:16px;border:2px solid var(--line)}
+  .rcv.on{border-color:var(--pink);background:#fff0f5}
+  .rcv.zero{background:#fff3e6;border-color:#ffd0a0}
+  .rcv b{color:#e86f92}
+  .msgList{display:flex;flex-direction:column;gap:8px}
+  .msg{background:#fff;border-radius:18px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start;border:2px solid var(--line)}
+  .msg.hid{opacity:.45;background:#f6f1f3}
+  .msg .meta{font-size:15px;color:var(--ink2);min-width:150px}
+  .msg .meta b{color:var(--ink);font-size:17px;font-weight:400}
+  .msg .t{flex:1;font-family:'Gaegu',cursive;font-weight:700;font-size:22px;line-height:1.35;white-space:pre-wrap;word-break:keep-all}
+  .msg .ops{display:flex;gap:4px;flex:none}
+  .msg .ops button{background:#f7eef2;border-radius:10px;padding:6px 9px;font-size:15px}
+  .wcBox canvas{width:100%;height:auto;background:#fffdf8;border-radius:20px;display:block}
+  .topWords{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .topWords span{background:#fff;border-radius:999px;padding:4px 10px;font-size:15px}
+  .exp{background:#fff;border-radius:22px;padding:14px;border:2px solid var(--line)}
+  .exp h3{margin:0 0 8px;font-size:22px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+  .exp textarea{width:100%;min-height:200px;font-family:system-ui,sans-serif;font-size:14px;line-height:1.5;border-radius:14px;border:2px solid var(--line);padding:10px;background:#fffdf8}
+  .hint{font-size:15px;color:var(--ink2);line-height:1.5}
+  .note{background:#fff8e1;border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.55}
+</style>
+</head>
+<body>
+
+<!-- ======================= 처음 화면 ======================= -->
+<section id="home" class="screen">
+  <svg width="140" viewBox="0 0 160 100" aria-hidden="true"><use href="#cloudShape" fill="#fff"/></svg>
+  <h1>마음 구름 롤링페이퍼</h1>
+  <div class="sub">친구에게 보낸 마음이 구름이 되어 둥실둥실 떠올라요</div>
+  <div class="homeCards">
+    <a class="homeCard" href="#write" style="text-decoration:none;color:inherit"><span class="em">✏️</span>마음 쓰기<small>학생 태블릿에서 열어요</small></a>
+    <a class="homeCard" href="#sky" style="text-decoration:none;color:inherit"><span class="em">☁️</span>구름 하늘<small>교실 TV·전자칠판에 띄워요</small></a>
+    <a class="homeCard" href="#teacher" style="text-decoration:none;color:inherit"><span class="em">🔑</span>선생님<small>열기 설정·글 관리·내보내기</small></a>
+  </div>
+  <div class="roomTag">우리 반 방 이름: <b id="homeRoom"></b></div>
+</section>
+
+<!-- ======================= 학생 글쓰기 ======================= -->
+<section id="write" class="screen">
+  <div class="wWrap" id="writeBody"></div>
+</section>
+
+<!-- ======================= 구름 하늘 ======================= -->
+<section id="sky" class="screen">
+  <div class="sun"></div>
+  <div class="rainbow"></div>
+  <div id="skyDeco"></div>
+  <div class="skyHead">
+    <h1 id="skyTitle">우리 반 마음 구름</h1>
+    <div class="meta"><span class="pill" id="skyCount">구름 0개</span><span class="pill" id="skyLock">🔒 아직 비밀이에요</span></div>
+  </div>
+  <div id="skyStage"></div>
+  <div class="wcOverlay" id="wcOverlay">
+    <div class="panel">
+      <h2 id="wcOverlayTitle">🌈 우리 반 마음 낱말</h2>
+      <canvas id="wcSkyCanvas" width="1600" height="820"></canvas>
+    </div>
+  </div>
+  <div class="skyTools">
+    <button title="구름 열기/닫기" id="skyOpenBtn">🔓</button>
+    <button title="낱말 구름" id="skyWcBtn">🌈</button>
+    <button title="전체 화면" id="skyFull">⛶</button>
+    <button title="처음으로" onclick="location.hash=''">🏠</button>
+  </div>
+</section>
+
+<!-- ======================= 선생님 ======================= -->
+<section id="teacher" class="screen">
+  <div class="tWrap">
+    <div class="tTop">
+      <h1>🔑 선생님 방</h1>
+      <a class="btn sky small" href="#sky" style="text-decoration:none">☁️ 구름 하늘 보기</a>
+      <a class="btn soft small" href="#" style="text-decoration:none">🏠 처음</a>
+    </div>
+    <div class="tabs" id="tTabs">
+      <button class="tab on" data-p="set">⚙️ 설정</button>
+      <button class="tab" data-p="msgs">💌 글 모아보기</button>
+      <button class="tab" data-p="roster">👧 명단</button>
+      <button class="tab" data-p="wc">🌈 낱말 구름</button>
+      <button class="tab" data-p="exp">📦 내보내기</button>
+    </div>
+
+    <!-- 설정 -->
+    <div class="tPane on" id="p-set">
+      <div class="grid2">
+        <div class="panel">
+          <div class="sw"><div>🔓 구름 열기<small>켜면 구름을 눌렀을 때 글이 보여요</small></div><label class="toggle"><input type="checkbox" id="setOpen"><span></span></label></div>
+          <div class="sw"><div>✏️ 글 받기<small>끄면 학생 화면이 「잠깐 쉬어요」로 바뀌어요</small></div><label class="toggle"><input type="checkbox" id="setAccept"><span></span></label></div>
+          <div class="sw"><div>👤 구름에 쓴 사람 이름 보이기<small>끄면 구름에 ☁️만 보여요</small></div><label class="toggle"><input type="checkbox" id="setWriter"><span></span></label></div>
+          <div class="sw"><div>😊 구름 얼굴<small>구름에 귀여운 눈·볼을 그려요</small></div><label class="toggle"><input type="checkbox" id="setFace"><span></span></label></div>
+          <label class="field">하늘 제목<input id="setTitle" maxlength="30"></label>
+          <label class="field">선생님 PIN (숫자 4~8자리)<input id="setPin" inputmode="numeric" maxlength="8"></label>
+          <div class="row" style="justify-content:flex-end"><button class="btn small" id="setSave">저장</button></div>
+        </div>
+        <div class="panel">
+          <h3 style="margin:0 0 6px">📱 학생 태블릿 주소</h3>
+          <div class="qrBox"><div class="qr" id="qrWrite"></div><div><div class="url" id="urlWrite"></div><button class="btn soft small" style="margin-top:8px" data-copy="urlWrite">주소 복사</button></div></div>
+          <h3 style="margin:14px 0 6px">📺 교실 TV 주소</h3>
+          <div class="qrBox"><div class="qr" id="qrSky"></div><div><div class="url" id="urlSky"></div><button class="btn soft small" style="margin-top:8px" data-copy="urlSky">주소 복사</button></div></div>
+          <p class="hint">다른 반은 주소 끝의 <b>?room=</b> 뒤 이름만 바꾸면 따로 쓸 수 있어요.</p>
+          <div id="demoNote"></div>
+          <hr style="border:none;border-top:2px dashed var(--line);margin:16px 0">
+          <button class="btn danger small" id="wipeAll">🗑 모든 글 지우기</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 글 모아보기 -->
+    <div class="tPane" id="p-msgs">
+      <div class="panel">
+        <div class="hint" style="margin-bottom:8px">받는 친구별 글 수예요. <span style="background:#fff3e6;border-radius:8px;padding:0 6px">주황색</span>은 아직 받은 글이 없는 친구예요.</div>
+        <div class="rcvChips" id="rcvChips"></div>
+        <div class="msgList" id="msgList"></div>
+      </div>
+    </div>
+
+    <!-- 명단 -->
+    <div class="tPane" id="p-roster">
+      <div class="panel">
+        <label class="field">우리 반 명단 (한 줄에 한 명)<textarea id="rosterTa" rows="14" placeholder="김민수&#10;이서연&#10;박지호"></textarea></label>
+        <div class="row" style="justify-content:space-between"><span class="hint" id="rosterCnt"></span><button class="btn small" id="rosterSave">명단 저장</button></div>
+      </div>
+    </div>
+
+    <!-- 낱말 구름 -->
+    <div class="tPane" id="p-wc">
+      <div class="panel wcBox">
+        <div class="row" style="margin-bottom:10px">
+          <label class="field" style="margin:0">누구의 글?<select id="wcScope"></select></label>
+          <label class="field" style="margin:0">모양<select id="wcShape"><option value="cloud">☁️ 구름</option><option value="heart">💗 하트</option><option value="circle">🔵 동그라미</option></select></label>
+          <label class="field" style="margin:0;display:flex;gap:6px;align-items:center"><input type="checkbox" id="wcNoName" checked style="width:auto;margin:0"> 친구 이름 빼기</label>
+        </div>
+        <label class="field">더 뺄 낱말 (쉼표로 구분)<input id="wcStop" placeholder="예: 그리고, 진짜"></label>
+        <div class="row" style="margin-bottom:12px">
+          <button class="btn small" id="wcDraw">🌈 그리기</button>
+          <button class="btn soft small" id="wcPng">🖼 그림 저장</button>
+          <button class="btn sky small" id="wcTv">📺 TV에 띄우기</button>
+        </div>
+        <canvas id="wcCanvas" width="1600" height="900"></canvas>
+        <div class="topWords" id="topWords"></div>
+      </div>
+    </div>
+
+    <!-- 내보내기 -->
+    <div class="tPane" id="p-exp">
+      <div class="panel" style="margin-bottom:16px">
+        <div class="row">
+          <button class="btn mint small" id="expCsv">📊 엑셀용 파일(CSV)</button>
+          <button class="btn small" id="expAll">📝 친구별 프롬프트 한 파일로</button>
+          <button class="btn soft small" id="expJson">💾 백업(JSON)</button>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <label class="field" style="margin:0">한 장에 넣을 글 수<input id="expPer" type="number" min="3" max="30" value="10" style="width:110px"></label>
+          <label class="field" style="margin:0">글 하나 최대 글자 (0 = 그대로)<input id="expCut" type="number" min="0" max="200" value="40" style="width:110px"></label>
+          <button class="btn soft small" id="expRe" style="align-self:flex-end">다시 만들기</button>
+        </div>
+        <p class="note" style="margin-top:12px">📎 ChatGPT에 <b>그 친구 사진을 먼저 첨부</b>하고 아래 프롬프트를 붙여 넣으세요. AI 그림은 한글이 길면 글자가 깨지기 쉬워서, 한 장에 8~10개, 글 하나 40자 정도가 안전해요. 글이 많으면 자동으로 여러 장으로 나눠요. 붙여 넣기 전에 칸 안에서 글을 직접 고칠 수 있어요.</p>
+      </div>
+      <div class="grid2" id="expList"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 편지 카드 -->
+<div class="modal" id="cardModal">
+  <div class="card">
+    <button class="close" id="cardClose">✕</button>
+    <div class="who" id="cardWho"></div>
+    <div class="txt" id="cardTxt"></div>
+    <div class="deco">💌</div>
+  </div>
+</div>
+
+<!-- PIN -->
+<div class="modal" id="pinModal">
+  <div class="pinCard">
+    <h3>🔑 선생님 PIN</h3>
+    <input type="password" inputmode="numeric" id="pinIn" maxlength="8" autocomplete="off">
+    <div class="row" style="justify-content:center"><button class="btn soft small" id="pinNo">취소</button><button class="btn small" id="pinOk">확인</button></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- 구름 모양 (여러 곳에서 다시 씀) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="cloudShape" d="M28 88 C8 88 4 64 22 58 C14 38 36 26 50 37 C55 14 88 8 99 30 C111 16 140 24 136 47 C156 49 160 80 140 86 C134 90 124 90 118 89 L40 89 C34 90 30 89 28 88 Z"/>
+  </defs>
+</svg>
+
+<script type="module">
+/* =========================================================
+   ☁️ Firebase 설정
+   - Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹) 의 설정값을 아래에 붙여 넣으세요.
+   - null 로 두면 「연습 모드」: 이 컴퓨터 한 대 안에서만 저장돼요 (탭 여러 개로 시험 가능).
+   ========================================================= */
+// 프로젝트: class board test (Firestore · 서울) — 롤링페이퍼는 rp_rooms 아래에만 저장돼요
+const FIREBASE_CONFIG = {
+  apiKey: 'AIzaSyAZ_PiplYvd3edCdugrkEHQ9I3aSL3IqGM',
+  authDomain: 'class-board-test.firebaseapp.com',
+  projectId: 'class-board-test',
+  storageBucket: 'class-board-test.firebasestorage.app',
+  messagingSenderId: '276504721078',
+  appId: '1:276504721078:web:ca9e045def37fac74ed817',
+};
+// 연습 모드로 열고 싶으면 주소 끝에 ?demo 를 붙이세요.
+
+const SDK = 'https://www.gstatic.com/firebasejs/10.12.2/';
+const params = new URLSearchParams(location.search);
+const ROOM = (params.get('room') || '우리반').replace(/[\/.#$\[\]]/g, '-').slice(0, 30);
+const DEMO = !FIREBASE_CONFIG || params.has('demo');
+
+const DEFAULTS = { title: '우리 반 마음 구름', open: false, accepting: true, showWriter: true, faces: true,
+  pin: '1234', roster: [], stop: [], wc: '', wcShape: 'cloud' };
+
+let room = { ...DEFAULTS };
+let msgs = [];
+let loadedOnce = false;
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const hash = s => { let h = 2166136261; for (const c of String(s)) { h ^= c.codePointAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
+const rnd = seed => { let x = seed || 1; return () => { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 10000) / 10000; }; };
+
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
+
+/* ======================= 저장소 ======================= */
+function demoStore() {
+  const KEY = 'rp-demo:' + ROOM;
+  const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || { room: null, messages: {} }; } catch (e) { return { room: null, messages: {} }; } };
+  const subs = [];
+  const emit = () => { const d = read(); subs.forEach(f => f(d)); };
+  const write = fn => { const d = read(); fn(d); localStorage.setItem(KEY, JSON.stringify(d)); emit(); };
+  addEventListener('storage', e => { if (e.key === KEY) emit(); });
+  return {
+    onRoom(cb) { subs.push(d => cb(d.room)); cb(read().room); },
+    onMessages(cb) { const f = d => cb(Object.entries(d.messages).map(([id, m]) => ({ id, ...m }))); subs.push(f); f(read()); },
+    setRoom: async p => write(d => { d.room = { ...(d.room || {}), ...p }; }),
+    add: async m => write(d => { d.messages['m' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)] = m; }),
+    update: async (id, p) => write(d => { if (d.messages[id]) Object.assign(d.messages[id], p); }),
+    remove: async id => write(d => { delete d.messages[id]; }),
+  };
+}
+
+async function fireStore() {
+  const [{ initializeApp }, F] = await Promise.all([import(SDK + 'firebase-app.js'), import(SDK + 'firebase-firestore.js')]);
+  const db = F.getFirestore(initializeApp(FIREBASE_CONFIG));
+  const roomRef = F.doc(db, 'rp_rooms', ROOM);
+  const col = F.collection(db, 'rp_rooms', ROOM, 'messages');
+  const err = e => { console.error(e); toast('⚠️ 연결이 잠깐 끊겼어요'); };
+  return {
+    onRoom(cb) { F.onSnapshot(roomRef, s => cb(s.exists() ? s.data() : null), err); },
+    onMessages(cb) { F.onSnapshot(col, qs => cb(qs.docs.map(d => ({ id: d.id, ...d.data() }))), err); },
+    setRoom: p => F.setDoc(roomRef, p, { merge: true }),
+    add: m => F.addDoc(col, m),
+    update: (id, p) => F.updateDoc(F.doc(col, id), p),
+    remove: id => F.deleteDoc(F.doc(col, id)),
+  };
+}
+
+let store;
+try { store = DEMO ? demoStore() : await fireStore(); }
+catch (e) { console.error(e); store = demoStore(); toast('⚠️ 인터넷 저장소에 연결하지 못해 연습 모드로 열었어요'); }
+if (DEMO) { const b = document.createElement('div'); b.className = 'demo-badge'; b.textContent = '🧪 연습 모드 (이 기기에만 저장)'; document.body.append(b); }
+
+
+/* ======================= PIN ======================= */
+const PINKEY = 'rp-pin:' + ROOM;
+const pinOk = () => sessionStorage.getItem(PINKEY) === String(room.pin);
+function askPin() {
+  if (pinOk()) return Promise.resolve(true);
+  return new Promise(res => {
+    const m = $('#pinModal'), inp = $('#pinIn');
+    m.classList.add('on'); inp.value = ''; setTimeout(() => inp.focus(), 50);
+    const done = ok => { m.classList.remove('on'); $('#pinOk').onclick = $('#pinNo').onclick = inp.onkeydown = null; res(ok); };
+    const check = () => { if (inp.value === String(room.pin)) { sessionStorage.setItem(PINKEY, inp.value); done(true); } else { inp.value = ''; inp.placeholder = '다시!'; toast('PIN이 달라요'); } };
+    $('#pinOk').onclick = check; $('#pinNo').onclick = () => done(false);
+    inp.onkeydown = e => { if (e.key === 'Enter') check(); };
+  });
+}
+
+/* ======================= 화면 전환 ======================= */
+function route() {
+  const h = location.hash.slice(1) || 'home';
+  document.querySelectorAll('.screen').forEach(s => s.classList.toggle('on', s.id === h));
+  if (h === 'teacher' && !pinOk()) {
+    document.getElementById('teacher').classList.remove('on');
+    askPin().then(ok => { if (ok) { document.getElementById('teacher').classList.add('on'); render(); } else location.hash = ''; });
+  }
+  render();
+}
+addEventListener('hashchange', route);
+$('#homeRoom').textContent = ROOM;
+
+function render() {
+  const h = location.hash.slice(1) || 'home';
+  if (h === 'write') renderWrite();
+  if (h === 'sky') renderSky();
+  if (h === 'teacher' && pinOk()) renderTeacher();
+}
+
+/* ======================= 학생 글쓰기 ======================= */
+const MEKEY = 'rp-me:' + ROOM;
+const BAD = ['시발', '씨발', 'ㅅㅂ', 'ㅆㅂ', '병신', 'ㅂㅅ', '븅신', '개새', '새끼', '존나', 'ㅈㄴ', '좆', '닥쳐', '꺼져', '죽어', '죽을래', '미친놈', '미친년', '지랄', 'ㅈㄹ', '등신', '찐따', '멍청'];
+const IDEAS = ['고마웠던 일', '같이 해서 즐거웠던 일', '친구의 멋진 점', '앞으로 바라는 점', '응원의 한마디'];
+let w = { to: '', draft: '' };
+
+function renderWrite() {
+  const box = $('#writeBody');
+  if (box.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') { updateDoneChips(); return; }
+  if (!room.accepting) { box.innerHTML = `<div class="rest panel"><div class="big">☁️💤</div>지금은 잠깐 쉬어요<br><span class="hand" style="font-size:26px;color:var(--ink2)">선생님이 열어 주시면 다시 쓸 수 있어요</span></div>`; return; }
+  const me = localStorage.getItem(MEKEY) || '';
+  const roster = room.roster || [];
+  let html = `<div class="wHead"><h1>☁️ 마음 구름 보내기</h1><p>내 마음을 구름에 실어 친구에게 보내요</p></div>`;
+
+  if (!me) {
+    html += `<div class="panel step"><h2>👋 나는 누구일까요?</h2>` +
+      (roster.length
+        ? `<div class="chips">${roster.map(n => `<button class="chip" data-me="${esc(n)}">${esc(n)}</button>`).join('')}</div>`
+        : `<div class="row"><input class="plainIn" id="meIn" maxlength="10" placeholder="내 이름" style="flex:1"><button class="btn" id="meOk">좋아요</button></div>`) + `</div>`;
+    box.innerHTML = html;
+    box.querySelectorAll('[data-me]').forEach(b => b.onclick = () => { localStorage.setItem(MEKEY, b.dataset.me); renderWrite(); });
+    const mi = $('#meIn'); if (mi) { $('#meOk').onclick = () => { const v = mi.value.trim(); if (v) { localStorage.setItem(MEKEY, v); renderWrite(); } }; }
+    return;
+  }
+
+  const sentTo = new Set(msgs.filter(m => m.from === me).map(m => m.to));
+  html += `<div class="panel step"><div class="meBox"><span style="font-size:20px">나는</span><span class="meName">${esc(me)}</span><button class="btn soft small" id="meChange">바꾸기</button></div></div>`;
+
+  if (!w.to) {
+    const friends = roster.filter(n => n !== me);
+    html += `<div class="panel step"><h2>💌 누구에게 보낼까요?</h2>`;
+    if (friends.length) {
+      const done = friends.filter(n => sentTo.has(n)).length;
+      html += `<div class="progress">지금까지 <b>${done}</b>명에게 보냈어요 (모두 ${friends.length}명)</div>
+        <div class="chips">${friends.map(n => `<button class="chip ${sentTo.has(n) ? 'done' : ''}" data-to="${esc(n)}">${esc(n)}</button>`).join('')}</div>`;
+    } else {
+      html += `<div class="row"><input class="plainIn" id="toIn" maxlength="10" placeholder="친구 이름" style="flex:1"><button class="btn" id="toOk">다음</button></div>`;
+    }
+    html += `</div>`;
+    box.innerHTML = html;
+    box.querySelectorAll('[data-to]').forEach(b => b.onclick = () => { w.to = b.dataset.to; w.draft = ''; renderWrite(); });
+    const ti = $('#toIn'); if (ti) $('#toOk').onclick = () => { const v = ti.value.trim(); if (v) { w.to = v; renderWrite(); } };
+  } else {
+    html += `<div class="letter step">
+        <div class="to">To. ${esc(w.to)} 💕</div>
+        <div class="ideas">${IDEAS.map(i => `<span>💡 ${i}</span>`).join('')}</div>
+        <textarea id="wText" maxlength="100" placeholder="${esc(w.to)}에게 하고 싶은 말을 써 보세요">${esc(w.draft)}</textarea>
+        <div class="from hand">From. ${esc(me)}</div>
+      </div>
+      <div class="wBtns"><span class="count" id="wCount">0 / 100</span><button class="btn soft" id="wBack">다른 친구</button><button class="btn" id="wSend">☁️ 구름 띄우기</button></div>`;
+    box.innerHTML = html;
+    const ta = $('#wText');
+    const upd = () => { w.draft = ta.value; $('#wCount').textContent = ta.value.length + ' / 100'; $('#wSend').disabled = ta.value.trim().length < 2; };
+    ta.oninput = upd; upd();
+    $('#wBack').onclick = () => { w = { to: '', draft: '' }; renderWrite(); };
+    $('#wSend').onclick = () => send(me);
+  }
+  $('#meChange').onclick = () => { localStorage.removeItem(MEKEY); w = { to: '', draft: '' }; renderWrite(); };
+}
+function updateDoneChips() { /* 글 쓰는 중에는 화면을 다시 그리지 않아요 */ }
+
+async function send(me) {
+  const text = $('#wText').value.trim();
+  const flat = text.replace(/\s/g, '');
+  if (BAD.some(b => flat.includes(b))) { toast('🌧 고운 말로 다시 써 볼까요?'); return; }
+  if (!room.accepting) { toast('지금은 쉬는 시간이에요'); return; }
+  $('#wSend').disabled = true;
+  try {
+    await store.add({ from: me.slice(0, 20), to: w.to.slice(0, 20), text: text.slice(0, 100), ts: Date.now(), hidden: false });
+  } catch (e) { console.error(e); toast('⚠️ 보내지 못했어요. 다시 눌러 주세요'); $('#wSend').disabled = false; return; }
+  const to = w.to;
+  w = { to: '', draft: '' };
+  const fly = document.createElement('div'); fly.className = 'flyLayer';
+  fly.innerHTML = `<svg class="flyCloud" viewBox="0 0 160 100"><use href="#cloudShape" fill="#fff"/><text x="80" y="66" text-anchor="middle" font-size="22" font-family="Jua" fill="#5b4a5e">${esc(me)}</text></svg><div class="flyMsg">${esc(to)}에게 마음 구름을 보냈어요!</div>`;
+  document.body.append(fly);
+  setTimeout(() => { fly.remove(); renderWrite(); }, 2100);
+}
+
+/* ======================= 구름 하늘 ======================= */
+const COLORS = ['#ffffff', '#fff3f7', '#f0f7ff', '#fffbe9', '#f1fff6', '#f6f1ff', '#fff6ee'];
+const cloudEls = new Map();
+(function deco() {
+  const d = $('#skyDeco'); let h = '';
+  for (let i = 0; i < 14; i++) h += `<span class="star" style="left:${(i * 37) % 100}%;top:${(i * 53) % 90 + 4}%;font-size:${10 + (i % 3) * 6}px;animation-delay:${i * .4}s">✦</span>`;
+  for (let i = 0; i < 4; i++) h += `<svg class="drift" viewBox="0 0 160 100" style="width:${120 + i * 50}px;top:${10 + i * 22}%;animation-duration:${70 + i * 25}s;animation-delay:-${i * 23}s"><use href="#cloudShape" fill="#fff"/></svg>`;
+  d.innerHTML = h;
+})();
+
+function cloudSvg(m, color) {
+  const face = room.faces ? `<g><ellipse cx="68" cy="74" rx="2.6" ry="3.2" fill="#5b4a5e"/><ellipse cx="92" cy="74" rx="2.6" ry="3.2" fill="#5b4a5e"/>
+    <path d="M75 79 Q80 84 85 79" stroke="#5b4a5e" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="58" cy="80" rx="6" ry="3.4" fill="#ffb3c6" opacity=".6"/><ellipse cx="102" cy="80" rx="6" ry="3.4" fill="#ffb3c6" opacity=".6"/></g>` : '';
+  return `<svg viewBox="0 0 160 100"><use href="#cloudShape" fill="${color}"/><use href="#cloudShape" fill="none" stroke="#f4dbe5" stroke-width="1.5"/>${face}</svg>`;
+}
+
+function renderSky() {
+  $('#skyTitle').textContent = room.title;
+  $('#skyLock').textContent = room.open ? '🔓 구름을 눌러 보세요' : '🔒 아직 비밀이에요';
+  $('#skyOpenBtn').textContent = room.open ? '🔒' : '🔓';
+  const stage = $('#skyStage');
+  const vis = msgs.filter(m => !m.hidden);
+  $('#skyCount').textContent = `구름 ${vis.length}개`;
+
+  const ids = new Set(vis.map(m => m.id));
+  for (const [id, el] of cloudEls) if (!ids.has(id)) { el.remove(); cloudEls.delete(id); }
+  for (const m of vis) {
+    let el = cloudEls.get(m.id);
+    const r = rnd(hash(m.id));
+    if (!el) {
+      el = document.createElement('div');
+      el.className = 'cloud' + (loadedOnce ? ' new' : '');
+      el.innerHTML = `<div class="puff"><div class="bob" style="--d:${5 + r() * 4}s;--dl:-${r() * 6}s"><div class="sv"></div><div class="nm"></div></div></div>`;
+      el.onclick = () => openCard(m.id, el);
+      stage.append(el);
+      cloudEls.set(m.id, el);
+    }
+    const color = COLORS[hash(m.id + 'c') % COLORS.length];
+    const key = color + room.faces;
+    if (el.dataset.k !== key) { el.querySelector('.sv').innerHTML = cloudSvg(m, color); el.dataset.k = key; }
+    el.querySelector('.nm').textContent = room.showWriter ? m.from : '☁️';
+  }
+  let empty = stage.querySelector('.skyEmpty');
+  if (!vis.length) { if (!empty) { empty = document.createElement('div'); empty.className = 'skyEmpty'; empty.textContent = '첫 번째 마음 구름을 기다리고 있어요 ☁️'; stage.append(empty); } }
+  else if (empty) empty.remove();
+  layoutSky(vis);
+  renderSkyWc();
+}
+
+function layoutSky(vis) {
+  const stage = $('#skyStage');
+  const W = stage.clientWidth, H = stage.clientHeight, N = vis.length;
+  if (!N || !W) return;
+  const AR = 1.6;
+  let cols = Math.max(1, Math.round(Math.sqrt(N * (W / H) / AR)));
+  let rows = Math.ceil(N / cols);
+  while (cols * rows < N) cols++;
+  const cw = W / cols, ch = H / rows;
+  const cloudW = Math.min(cw * 0.9, ch * 0.9 * AR, 300);
+  const cloudH = cloudW / AR;
+  // 칸 순서를 섞어서 자연스럽게 (같은 개수면 늘 같은 배치)
+  const cells = [...Array(cols * rows).keys()];
+  const r = rnd(cols * 131 + rows * 7 + 3);
+  for (let i = cells.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+  vis.forEach((m, i) => {
+    const el = cloudEls.get(m.id); if (!el) return;
+    const c = cells[i], cx = c % cols, cy = Math.floor(c / cols);
+    const rr = rnd(hash(m.id) + 9);
+    const jx = (cw - cloudW) * rr(), jy = (ch - cloudH) * rr();
+    el.style.width = cloudW + 'px';
+    el.style.left = (cx * cw + jx) + 'px';
+    el.style.top = (cy * ch + jy) + 'px';
+    const nm = el.querySelector('.nm');
+    const len = Math.max(2, (nm.textContent || '').length);
+    nm.style.fontSize = Math.min(cloudW * 0.2, cloudW * 0.75 / len) + 'px';
+  });
+}
+// TV 화면 크기가 바뀌면(전체 화면, 창 크기 조절, 숨어 있던 탭이 보일 때) 구름 자리를 다시 잡아요
+new ResizeObserver(() => { if (location.hash === '#sky') layoutSky(msgs.filter(m => !m.hidden)); }).observe($('#skyStage'));
+document.addEventListener('visibilitychange', () => { if (location.hash === '#sky') layoutSky(msgs.filter(m => !m.hidden)); });
+
+function openCard(id, el) {
+  const m = msgs.find(x => x.id === id); if (!m) return;
+  if (!room.open) { el.classList.remove('wiggle'); void el.offsetWidth; el.classList.add('wiggle'); toast('🔒 아직 열 수 없어요'); return; }
+  $('#cardWho').innerHTML = (room.showWriter ? `<b>${esc(m.from)}</b> 💌 ` : '💌 ') + `<b>${esc(m.to)}</b>에게`;
+  $('#cardTxt').textContent = m.text;
+  $('#cardModal').classList.add('on');
+}
+$('#cardClose').onclick = () => $('#cardModal').classList.remove('on');
+$('#cardModal').onclick = e => { if (e.target.id === 'cardModal') $('#cardModal').classList.remove('on'); };
+
+$('#skyOpenBtn').onclick = async () => { if (await askPin()) { await store.setRoom({ open: !room.open }); toast(!room.open ? '🔓 구름을 열었어요' : '🔒 구름을 닫았어요'); } };
+$('#skyWcBtn').onclick = async () => { if (await askPin()) store.setRoom({ wc: room.wc ? '' : 'all' }); };
+$('#skyFull').onclick = () => { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(); };
+$('#wcOverlay').onclick = async () => { if (await askPin()) store.setRoom({ wc: '' }); };
+
+let wcKey = '';
+function renderSkyWc() {
+  const ov = $('#wcOverlay');
+  if (!room.wc) { ov.classList.remove('on'); wcKey = ''; return; }
+  ov.classList.add('on');
+  $('#wcOverlayTitle').textContent = room.wc === 'all' ? '🌈 우리 반 마음 낱말' : `🌈 ${room.wc}에게 온 마음 낱말`;
+  const words = countWords(pickMsgs(room.wc), true, room.stop || []);
+  const k = room.wc + room.wcShape + JSON.stringify(words.slice(0, 80));
+  if (k === wcKey) return; wcKey = k;
+  drawWordCloud($('#wcSkyCanvas'), words, room.wcShape);
+}
+
+/* ======================= 낱말 구름 ======================= */
+const PARTICLES = ['에게서', '한테서', '으로서', '으로써', '이랑은', '에게는', '한테는', '이에요', '이야', '에게', '한테', '께서', '에서', '으로', '처럼', '까지', '부터', '보다', '하고', '이랑', '이나', '라도', '이는', '이가', '이를', '이도', '은', '는', '이', '가', '을', '를', '의', '도', '와', '과', '랑', '로', '에', '야', '아', '요', '들'];
+const STOP = new Set(('그리고 그래서 그런데 하지만 그러나 너무 정말 진짜 완전 엄청 많이 조금 그냥 이제 또 더 잘 좀 것 거 게 때 수 등 저 그 이 나 너 내 네 저희 우리 나는 너는 나도 너도 너를 나를 너랑 나랑 ' +
+  '했어 했던 하는 해서 해줘서 했고 하고 해 해요 있어 있는 있고 있었어 없어 같아 같이 같은 것도 거야 거지 그때 이번 지금 다시 계속 항상 앞으로 제일 가장 모두 다 한 두 그게 이게 저게 근데 ' +
+  '줘서 주고 주는 되고 되는 돼 될 돼서 한다 했다 하자 하면 해도 맨날 그리고요 때도 때는 때에 거는 건데 니까 그러니까').split(' '));
+
+function stripWord(wd) {
+  for (let pass = 0; pass < 2; pass++) {
+    // 가장 긴 조사부터 맞춰 보고, 떼면 한 글자만 남는 낱말(앞으로·때도)은 그대로 둬요
+    const p = PARTICLES.find(x => wd.endsWith(x));
+    if (p && wd.length - p.length >= 2) wd = wd.slice(0, -p.length); else break;
+  }
+  return wd;
+}
+function pickMsgs(scope) { const v = msgs.filter(m => !m.hidden); return scope === 'all' || !scope ? v : v.filter(m => m.to === scope); }
+function countWords(list, noNames, extra) {
+  const names = new Set();
+  if (noNames) (room.roster || []).concat(list.flatMap(m => [m.from, m.to])).forEach(n => { if (!n) return; names.add(n); if (n.length >= 3) names.add(n.slice(1)); });
+  const stop = new Set([...STOP, ...extra.map(s => s.trim()).filter(Boolean)]);
+  const cnt = new Map();
+  for (const m of list) {
+    for (let wd of String(m.text).replace(/[^가-힣a-zA-Z0-9\s]/g, ' ').split(/\s+/)) {
+      if (!wd || /^[0-9]+$/.test(wd)) continue;
+      wd = stripWord(wd);
+      if (wd.length < 2 || stop.has(wd) || names.has(wd)) continue;
+      if ([...names].some(n => n.length >= 2 && wd.startsWith(n) && wd.length - n.length <= 2)) continue;
+      cnt.set(wd, (cnt.get(wd) || 0) + 1);
+    }
+  }
+  return [...cnt.entries()].sort((a, b) => b[1] - a[1]);
+}
+
+const heartR = (() => {
+  const B = 360, r = new Array(B).fill(0);
+  for (let t = 0; t < Math.PI * 2; t += 0.002) {
+    const x = 16 * Math.sin(t) ** 3, y = 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t) + 2.5;
+    const a = Math.floor(((Math.atan2(y, x) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * B);
+    r[a] = Math.max(r[a], Math.hypot(x, y));
+  }
+  const mx = Math.max(...r);
+  for (let i = 0; i < B; i++) if (!r[i]) r[i] = r[(i + B - 1) % B];
+  return th => r[Math.floor((((th % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) / (Math.PI * 2) * B) % B] / mx;
+})();
+const SHAPES = {
+  cloud: th => 0.82 + 0.18 * Math.abs(Math.sin(th * 2.5)),
+  heart: heartR,
+  circle: 'circle',
+};
+const WC_COLORS = ['#ff7fa3', '#ff9f68', '#f7b733', '#5fb8e8', '#8f7cf0', '#4fc396', '#e87bc8', '#f58b8b'];
+
+async function drawWordCloud(canvas, words, shape) {
+  // 한글 글꼴은 글자 묶음별로 나눠 받아져요 → 그릴 낱말의 글자를 모두 먼저 받아 둬야 크기를 정확히 재서 겹치지 않아요
+  const token = (canvas._tok = (canvas._tok || 0) + 1);
+  try { await document.fonts.load('40px Jua', words.slice(0, 150).map(x => x[0]).join('') + '아직 낱말이 없어요'); await document.fonts.ready; } catch (e) {}
+  if (token !== canvas._tok) return;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fffdf8'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (!words.length || typeof WordCloud === 'undefined') {
+    ctx.fillStyle = '#b9a8b8'; ctx.font = '48px Jua'; ctx.textAlign = 'center';
+    ctx.fillText(typeof WordCloud === 'undefined' ? '낱말 구름 도구를 불러오지 못했어요' : '아직 낱말이 없어요 ☁️', canvas.width / 2, canvas.height / 2);
+    return;
+  }
+  const list = words.slice(0, 150);
+  const max = list[0][1];
+  const base = Math.min(canvas.width, canvas.height) / (list.length < 6 ? 3.5 : list.length < 20 ? 5 : 6.5);
+  WordCloud(canvas, {
+    list, fontFamily: 'Jua', backgroundColor: '#fffdf8',
+    weightFactor: s => Math.max(20, base * Math.pow(s / max, 0.6)),
+    color: (wd) => WC_COLORS[hash(wd) % WC_COLORS.length],
+    rotateRatio: 0.12, rotationSteps: 2, gridSize: Math.round(canvas.width / 110),
+    shape: SHAPES[shape] || SHAPES.cloud, ellipticity: shape === 'heart' ? 0.95 : 0.62,
+    shrinkToFit: true, drawOutOfBound: false, shuffle: false,
+  });
+}
+
+/* ======================= 선생님 ======================= */
+let tTab = 'set', msgFilter = '', expBuilt = '';
+document.querySelectorAll('#tTabs .tab').forEach(b => b.onclick = () => {
+  tTab = b.dataset.p;
+  document.querySelectorAll('#tTabs .tab').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.tPane').forEach(p => p.classList.toggle('on', p.id === 'p-' + tTab));
+  if (tTab === 'wc') drawTeacherWc();
+  if (tTab === 'exp') buildExport(true);
+  renderTeacher();
+});
+
+const linkFor = hsh => { const u = new URL(location.href); u.hash = hsh; u.search = ''; u.searchParams.set('room', ROOM); if (params.has('demo')) u.searchParams.set('demo', '1'); return u.href; };
+function qr(el, url) {
+  try { const q = qrcode(0, 'M'); q.addData(url); q.make(); el.innerHTML = q.createSvgTag(4, 2); } catch (e) { el.textContent = 'QR'; }
+}
+document.querySelectorAll('[data-copy]').forEach(b => b.onclick = () => { navigator.clipboard.writeText($('#' + b.dataset.copy).textContent).then(() => toast('📋 복사했어요')); });
+
+let setFilled = false;
+function renderTeacher() {
+  // 설정
+  $('#setOpen').checked = room.open; $('#setAccept').checked = room.accepting;
+  $('#setWriter').checked = room.showWriter; $('#setFace').checked = room.faces;
+  if (!setFilled || document.activeElement !== $('#setTitle')) $('#setTitle').value = room.title;
+  if (!setFilled) { $('#setPin').value = room.pin; $('#rosterTa').value = (room.roster || []).join('\n'); $('#wcStop').value = (room.stop || []).join(', '); setFilled = true; }
+  $('#rosterCnt').textContent = `${(room.roster || []).length}명 저장됨`;
+  const uw = linkFor('write'), us = linkFor('sky');
+  if ($('#urlWrite').textContent !== uw) { $('#urlWrite').textContent = uw; qr($('#qrWrite'), uw); $('#urlSky').textContent = us; qr($('#qrSky'), us); }
+  $('#demoNote').innerHTML = DEMO ? `<p class="note">🧪 지금은 <b>연습 모드</b>예요. 이 컴퓨터 안에서만 저장되어 학생 태블릿과 이어지지 않아요. 수업 전에 Firebase 설정값을 파일에 넣어 주세요 (안내 파일 참고).</p>` : '';
+  $('#wcTv').textContent = room.wc ? '📺 TV에서 내리기' : '📺 TV에 띄우기';
+
+  // 글 모아보기
+  const roster = room.roster || [];
+  const names = [...new Set([...roster, ...msgs.map(m => m.to)])];
+  const cnt = n => msgs.filter(m => m.to === n).length;
+  $('#rcvChips').innerHTML = `<button class="rcv ${!msgFilter ? 'on' : ''}" data-f="">전체 <b>${msgs.length}</b></button>` +
+    names.map(n => `<button class="rcv ${msgFilter === n ? 'on' : ''} ${cnt(n) ? '' : 'zero'}" data-f="${esc(n)}">${esc(n)} <b>${cnt(n)}</b></button>`).join('');
+  $('#rcvChips').querySelectorAll('[data-f]').forEach(b => b.onclick = () => { msgFilter = b.dataset.f; renderTeacher(); });
+  const list = (msgFilter ? msgs.filter(m => m.to === msgFilter) : msgs).slice().reverse();
+  $('#msgList').innerHTML = list.length ? list.map(m => `<div class="msg ${m.hidden ? 'hid' : ''}">
+      <div class="meta"><b>${esc(m.from)}</b> → <b>${esc(m.to)}</b><br>${m.ts ? new Date(m.ts).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : ''}${m.hidden ? ' · 숨김' : ''}</div>
+      <div class="t">${esc(m.text)}</div>
+      <div class="ops"><button data-hide="${m.id}" title="숨기기">${m.hidden ? '👁' : '🙈'}</button><button data-edit="${m.id}" title="고치기">✏️</button><button data-del="${m.id}" title="지우기">🗑</button></div>
+    </div>`).join('') : '<div class="hint">아직 글이 없어요.</div>';
+  $('#msgList').querySelectorAll('[data-hide]').forEach(b => b.onclick = () => { const m = msgs.find(x => x.id === b.dataset.hide); store.update(m.id, { hidden: !m.hidden }); });
+  $('#msgList').querySelectorAll('[data-edit]').forEach(b => b.onclick = () => { const m = msgs.find(x => x.id === b.dataset.edit); const t = prompt('글 고치기', m.text); if (t != null && t.trim()) store.update(m.id, { text: t.trim().slice(0, 100) }); });
+  $('#msgList').querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const m = msgs.find(x => x.id === b.dataset.del); if (confirm(`${m.from} → ${m.to} 글을 지울까요?\n지우면 되돌릴 수 없어요.`)) store.remove(m.id); });
+
+  // 낱말 구름 범위
+  const sc = $('#wcScope'), cur = sc.value || 'all';
+  const opts = `<option value="all">🌈 우리 반 전체</option>` + names.map(n => `<option value="${esc(n)}">${esc(n)}에게 온 글</option>`).join('');
+  if (sc.dataset.o !== opts) { sc.innerHTML = opts; sc.dataset.o = opts; sc.value = cur; }
+
+  if (tTab === 'exp') buildExport(false);
+}
+
+for (const [id, key] of [['#setOpen', 'open'], ['#setAccept', 'accepting'], ['#setWriter', 'showWriter'], ['#setFace', 'faces']])
+  $(id).onchange = e => store.setRoom({ [key]: e.target.checked });
+$('#setSave').onclick = async () => {
+  const pin = $('#setPin').value.trim();
+  if (!/^[0-9]{4,8}$/.test(pin)) { toast('PIN은 숫자 4~8자리로 해 주세요'); return; }
+  await store.setRoom({ title: $('#setTitle').value.trim() || DEFAULTS.title, pin });
+  sessionStorage.setItem(PINKEY, pin); toast('💾 저장했어요');
+};
+$('#rosterSave').onclick = async () => {
+  const roster = [...new Set($('#rosterTa').value.split('\n').map(s => s.replace(/^\s*\d+[.)\s]*/, '').trim()).filter(Boolean))].slice(0, 60);
+  await store.setRoom({ roster }); $('#rosterTa').value = roster.join('\n'); toast(`👧 ${roster.length}명 저장했어요`);
+};
+$('#wipeAll').onclick = async () => {
+  if (!confirm(`글 ${msgs.length}개를 모두 지울까요?\n지우면 되돌릴 수 없어요. 먼저 「내보내기 → 백업」을 해 두세요.`)) return;
+  if (prompt('정말 지우려면 「지우기」라고 써 주세요') !== '지우기') return;
+  for (const m of msgs.slice()) await store.remove(m.id);
+  toast('🗑 모두 지웠어요');
+};
+
+function teacherWords() {
+  return countWords(pickMsgs($('#wcScope').value || 'all'), $('#wcNoName').checked, $('#wcStop').value.split(','));
+}
+function drawTeacherWc() {
+  const words = teacherWords();
+  drawWordCloud($('#wcCanvas'), words, $('#wcShape').value);
+  $('#topWords').innerHTML = words.slice(0, 20).map(([wd, c]) => `<span>${esc(wd)} <b>${c}</b></span>`).join('');
+}
+$('#wcDraw').onclick = () => { store.setRoom({ stop: $('#wcStop').value.split(',').map(s => s.trim()).filter(Boolean) }); drawTeacherWc(); };
+$('#wcPng').onclick = () => { const a = document.createElement('a'); a.download = `낱말구름_${ROOM}.png`; a.href = $('#wcCanvas').toDataURL('image/png'); a.click(); };
+$('#wcTv').onclick = () => {
+  if (room.wc) { store.setRoom({ wc: '' }); toast('📺 TV에서 내렸어요'); return; }
+  store.setRoom({ wc: $('#wcScope').value || 'all', wcShape: $('#wcShape').value, stop: $('#wcStop').value.split(',').map(s => s.trim()).filter(Boolean) });
+  toast('📺 TV 구름 하늘에 띄웠어요');
+};
+
+/* ---------- 내보내기 ---------- */
+function shorten(t, n) {
+  t = String(t).replace(/\s+/g, ' ').trim();
+  if (!n || t.length <= n) return t;
+  const cut = t.slice(0, n);
+  const end = Math.max(cut.lastIndexOf('!'), cut.lastIndexOf('.'), cut.lastIndexOf('~'), cut.lastIndexOf('?'));
+  if (end >= n * 0.5) return cut.slice(0, end + 1);
+  const sp = cut.lastIndexOf(' ');
+  return (sp >= n * 0.6 ? cut.slice(0, sp) : cut).trim();
+}
+function promptFor(name, list, part, parts) {
+  const lines = list.map((m, i) => `${i + 1}. ${m.from}: ${m.text}`).join('\n');
+  return `첨부한 사진 속 아이를 주인공으로, 따뜻하고 귀여운 '구름 롤링페이퍼' 그림을 그려줘.${parts > 1 ? ` (${part}/${parts}장)` : ''}
+
+[구도]
+- A4 세로 비율의 한 장짜리 그림
+- 가운데: 사진 속 아이의 얼굴 특징(머리 모양, 눈매, 웃는 표정)을 살린 귀여운 동화책 캐릭터. 파스텔 수채화 느낌, 환하게 웃는 얼굴, 상반신
+- 캐릭터 위에 리본 모양 이름표: "${name}에게"
+- 캐릭터 주변을 둥글게 둘러싼 몽글몽글한 흰 구름 말풍선 ${list.length}개 (서로 겹치지 않게)
+
+[구름 속 글]
+- 아래 메시지를 구름마다 하나씩, 한글 그대로 정확히 적어줘
+- 글자를 바꾸거나 빼거나 새로 지어내지 말 것
+- 둥근 손글씨 느낌, 진한 갈색 글씨로 또렷하게, 잘리지 않게
+- 각 구름 오른쪽 아래에 작게 보낸 친구 이름
+
+[분위기]
+- 연한 하늘색에서 분홍빛 노을로 번지는 배경, 작은 별·하트·무지개
+- 따뜻하고 포근한 초등학생 감성, 어둡거나 무서운 요소 없이
+
+[메시지]
+${lines}`;
+}
+function buildExport(force) {
+  const per = Math.max(3, Math.min(30, +$('#expPer').value || 10));
+  const cut = Math.max(0, +$('#expCut').value || 0);
+  const roster = room.roster || [];
+  const names = [...new Set([...roster, ...msgs.map(m => m.to)])].filter(n => msgs.some(m => m.to === n && !m.hidden));
+  const key = JSON.stringify([per, cut, names, msgs.map(m => [m.id, m.text, m.hidden])]);
+  if (!force && key === expBuilt) return;
+  if (!force && $('#expList').contains(document.activeElement)) return; // 고치는 중이면 그대로
+  expBuilt = key;
+  $('#expList').innerHTML = names.length ? names.map(n => {
+    const list = msgs.filter(m => m.to === n && !m.hidden).map(m => ({ from: m.from, text: shorten(m.text, cut) }));
+    const parts = Math.ceil(list.length / per);
+    const chunks = [...Array(parts).keys()].map(i => list.slice(i * per, (i + 1) * per));
+    return chunks.map((c, i) => `<div class="exp"><h3><span>📸 ${esc(n)} <small class="hint">${list.length}개${parts > 1 ? ` · ${i + 1}/${parts}장` : ''}</small></span>
+      <span class="row" style="gap:6px"><button class="btn small" data-cp>복사</button><button class="btn soft small" data-dl="${esc(n)}${parts > 1 ? '_' + (i + 1) : ''}">txt</button></span></h3>
+      <textarea>${esc(promptFor(n, c, i + 1, parts))}</textarea></div>`).join('');
+  }).join('') : '<div class="hint">아직 내보낼 글이 없어요.</div>';
+  $('#expList').querySelectorAll('[data-cp]').forEach(b => b.onclick = () => navigator.clipboard.writeText(b.closest('.exp').querySelector('textarea').value).then(() => toast('📋 복사했어요! ChatGPT에 붙여 넣으세요')));
+  $('#expList').querySelectorAll('[data-dl]').forEach(b => b.onclick = () => download(`롤링페이퍼_${b.dataset.dl}.txt`, b.closest('.exp').querySelector('textarea').value));
+}
+function download(name, text, type = 'text/plain') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + text], { type: type + ';charset=utf-8' }));
+  a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+$('#expRe').onclick = () => buildExport(true);
+$('#expPer').onchange = $('#expCut').onchange = () => buildExport(true);
+$('#expCsv').onclick = () => {
+  const q = s => '"' + String(s ?? '').replace(/"/g, '""') + '"';
+  const rows = [['받는친구', '보낸사람', '내용', '시간', '숨김'].map(q).join(',')]
+    .concat(msgs.slice().sort((a, b) => String(a.to).localeCompare(b.to, 'ko') || a.ts - b.ts)
+      .map(m => [m.to, m.from, m.text, m.ts ? new Date(m.ts).toLocaleString('ko-KR') : '', m.hidden ? 'O' : ''].map(q).join(',')));
+  download(`롤링페이퍼_${ROOM}.csv`, rows.join('\r\n'), 'text/csv');
+};
+$('#expAll').onclick = () => {
+  const all = [...$('#expList').querySelectorAll('.exp')].map(e => `==================== ${e.querySelector('h3 span').textContent.trim()} ====================\n\n${e.querySelector('textarea').value}`).join('\n\n\n');
+  download(`롤링페이퍼_프롬프트_${ROOM}.txt`, all || '글이 없어요');
+};
+$('#expJson').onclick = () => download(`롤링페이퍼_백업_${ROOM}.json`, JSON.stringify({ room: ROOM, settings: { ...room, pin: undefined }, messages: msgs }, null, 2), 'application/json');
+
+store.onRoom(d => { room = { ...DEFAULTS, ...(d || {}) }; render(); });
+store.onMessages(list => {
+  msgs = list.filter(m => m && m.text).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+  render();
+  loadedOnce = true;
+});
+route();
+</script>
+</body>
+</html>
